@@ -91,7 +91,7 @@ The file is `runs/<folder>/serp.json`:
 
 Save exactly what Google shows. Do not fix or complete a title or a snippet.
 
-**4a. With a Serper key.** `npm run fetch -- runs/<folder>` runs every query and writes the file. One credit per query; say the number before running. Add a number at the end to run only the first few: `npm run fetch -- runs/<folder> 4`. This command has not been run against the real service yet: if Serper returns an error, show the error text as is.
+**4a. With a Serper key.** `npm run fetch -- runs/<folder>` runs every query and writes the file. One credit per query; say the number before running. Add a number at the end to run only the first few: `npm run fetch -- runs/<folder> 4`. If Serper returns an error, show the error text as is. If the output says some links were left unresolved, tell the recruiter how many: those results cannot be used.
 
 **4b. With your browser tool.** Open the Google links for the first 2 to 4 queries, read only the first page of each, and write the file yourself.
 

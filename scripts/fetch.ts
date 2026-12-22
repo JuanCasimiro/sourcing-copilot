@@ -7,7 +7,7 @@ import { loadConfig } from '../src/config';
 import type { QueryPlan } from '../src/domain/types';
 import type { QueryResults } from '../src/pipeline/dedup';
 import { buildXrayQueries } from '../src/pipeline/queries';
-import { SerperClient } from '../src/search/serper';
+import { SerperClient, isGoogleRedirect } from '../src/search/serper';
 
 try {
   process.loadEnvFile();
@@ -39,7 +39,10 @@ for (const query of queries) {
   try {
     const results = await client.search({ query, gl: job.countryCode, hl: job.language ?? 'es', num: 10 });
     serp.push({ query, results });
-    console.log(`  ${String(results.length).padStart(2)} resultados · ${query}`);
+    const unresolved = results.filter((r) => isGoogleRedirect(r.link)).length;
+    console.log(
+      `  ${String(results.length).padStart(2)} resultados${unresolved ? ` (${unresolved} con link sin resolver)` : ''} · ${query}`,
+    );
   } catch (e) {
     console.log(`  FALLÓ · ${query}\n         ${e instanceof Error ? e.message : String(e)}`);
   }

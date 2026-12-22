@@ -132,9 +132,10 @@ A key is a password that spends money. Do not paste it in a chat, an email or a 
 | Draft first message per candidate | Built. Quality depends on the model |
 | Inbox as one HTML file: copy the draft, open the profile, mark contacted or discarded with a reason | Built. The marks are saved in the browser only |
 | Manual mode for an AI agent with a browser | Built. Run once on a real vacancy |
-| Serper and LLM clients | Written. **Not yet called against the real services** |
+| Serper client | Built and run against the real service |
+| LLM client (for use without an agent) | Written. **Not yet called against a real provider** |
 
-One real trial so far: one vacancy, 2 queries searched by hand in Google, 18 profiles. The author judged 16 of them relevant. No recruiter has validated the ranking yet, and the score weights and pile cut-off are initial values.
+Two real trials so far, both on the same vacancy with 2 of its queries: one searched by hand in Google (18 profiles, 16 judged relevant by the author) and one through Serper (14 profiles, 13 with a matching or neighbouring role). In both, an AI agent did the evaluation. No recruiter has validated the ranking yet, and the score weights and pile cut-off are initial values.
 
 ## What is not there, and could be added
 
@@ -193,6 +194,8 @@ tests/
 - Snippets rarely show years of experience or seniority. Those are listed as "not visible" on each card.
 - Draft messages are limited by prompt to facts in the snippet. Code only guarantees there is no draft when the role does not match. Read every draft before sending.
 - A seed profile given as a URL only works if Google has it indexed. Otherwise paste the profile text.
+
+- Since 2026 Google wraps most result links in an opaque redirect (`google.com/goto?...`), and Serper returns them that way past the first few results. The client asks Serper's own `/resolve` endpoint for the real links; it never asks Google directly. If a link cannot be resolved, that result is not a usable profile and `npm run fetch` says how many were left out.
 
 ## Personal data
 
