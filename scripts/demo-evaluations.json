@@ -1,0 +1,163 @@
+{
+  "Mariana Olvera Ruiz": {
+    "role_fit": "exact",
+    "role_evidence": "Ingeniera de Perforación",
+    "match_location": "high",
+    "location_is_current": true,
+    "detected_location": "Villahermosa, Tabasco, México",
+    "detected_company": "Perfotec del Golfo",
+    "detected_role": "Ingeniera de Perforación",
+    "keyword_evidence": [
+      {
+        "keyword": "control de pozos",
+        "evidence": "control de pozos"
+      },
+      {
+        "keyword": "fluidos de perforación",
+        "evidence": "fluidos de perforación"
+      },
+      {
+        "keyword": "IWCF",
+        "evidence": "Certificación IWCF nivel 4"
+      }
+    ],
+    "missing_info_flags": [
+      "years_of_experience_not_visible"
+    ],
+    "confidence_level": "snippet_only",
+    "fit_reasoning": "Mismo puesto que la vacante, en Villahermosa. El snippet muestra diseño de pozos, control de pozos y certificación IWCF.",
+    "outreach_draft": "Hola Mariana, vi tu perfil como Ingeniera de Perforación en Perfotec del Golfo y tu trabajo en diseño y control de pozos. Estoy con una búsqueda de Ingeniero/a de Perforación en Villahermosa y me gustaría contarte. ¿Te interesa que hablemos?"
+  },
+  "Héctor Zavala Cruz": {
+    "role_fit": "adjacent",
+    "role_evidence": "Superintendente de Perforación",
+    "match_location": "high",
+    "location_is_current": true,
+    "detected_location": "Villahermosa, Tabasco, México",
+    "detected_company": "Perfotec del Golfo",
+    "detected_role": "Superintendente de Perforación",
+    "keyword_evidence": [
+      {
+        "keyword": "control de pozos",
+        "evidence": "Control de pozos"
+      },
+      {
+        "keyword": "IWCF",
+        "evidence": "IWCF"
+      },
+      {
+        "keyword": "offshore",
+        "evidence": "perforación terrestre y marina"
+      }
+    ],
+    "missing_info_flags": [],
+    "confidence_level": "snippet_only",
+    "fit_reasoning": "Superintendente, un escalón arriba del puesto buscado: conoce la operación pero puede estar sobrecalificado. En Villahermosa, con control de pozos e IWCF.",
+    "outreach_draft": "Hola Héctor, vi tu perfil como Superintendente de Perforación en Perfotec del Golfo. Estoy con una búsqueda de ingeniería de perforación en Villahermosa y me gustaría conocer tu mirada, por si te interesa o conoces a alguien. ¿Hablamos?"
+  },
+  "Ernesto Camacho Lira": {
+    "role_fit": "adjacent",
+    "role_evidence": "Drilling Supervisor",
+    "match_location": "high",
+    "location_is_current": true,
+    "detected_location": "Ciudad del Carmen, Campeche",
+    "detected_company": "Servicios Petroleros Usumacinta",
+    "detected_role": "Drilling Supervisor",
+    "keyword_evidence": [
+      {
+        "keyword": "offshore",
+        "evidence": "Operaciones offshore"
+      },
+      {
+        "keyword": "perforación direccional",
+        "evidence": "perforación direccional"
+      },
+      {
+        "keyword": "control de pozos",
+        "evidence": "IADC WellSharp"
+      }
+    ],
+    "missing_info_flags": [
+      "years_of_experience_not_visible"
+    ],
+    "confidence_level": "snippet_only",
+    "fit_reasoning": "Supervisa la operación que el puesto diseña. En Ciudad del Carmen, con offshore, perforación direccional y certificación WellSharp de control de pozos.",
+    "outreach_draft": "Hola Ernesto, vi tu perfil como Drilling Supervisor en Servicios Petroleros Usumacinta y tu experiencia offshore y en perforación direccional. Estoy con una búsqueda de Ingeniero de Perforación en la zona y me gustaría contarte. ¿Hablamos?"
+  },
+  "Sofía Barrientos": {
+    "role_fit": "adjacent",
+    "role_evidence": "Company Man",
+    "match_location": "medium",
+    "location_is_current": true,
+    "detected_location": "Paraíso, Tabasco",
+    "detected_company": "Energía Sonda de Campeche",
+    "detected_role": "Company Man",
+    "keyword_evidence": [
+      {
+        "keyword": "control de pozos",
+        "evidence": "Control de pozos"
+      },
+      {
+        "keyword": "offshore",
+        "evidence": "plataformas autoelevables"
+      }
+    ],
+    "missing_info_flags": [
+      "years_of_experience_not_visible"
+    ],
+    "confidence_level": "snippet_only",
+    "fit_reasoning": "Company Man en plataformas: función de campo, vecina a la de la vacante. Está en Paraíso, cerca de Villahermosa pero no en las ciudades pedidas.",
+    "outreach_draft": "Hola Sofía, vi tu perfil como Company Man y tu experiencia en plataformas autoelevables y control de pozos. Estoy con una búsqueda de Ingeniero/a de Perforación en Tabasco y me gustaría contarte de qué se trata. ¿Te interesa?"
+  },
+  "Ana Lucía Ferrer": {
+    "role_fit": "adjacent",
+    "role_evidence": "Ingeniera de fluidos de perforación",
+    "match_location": "medium",
+    "location_is_current": true,
+    "detected_location": "Coatzacoalcos, Veracruz",
+    "detected_company": "Lodos y Servicios del Istmo",
+    "detected_role": "Ingeniera de Fluidos de Perforación",
+    "keyword_evidence": [
+      {
+        "keyword": "fluidos de perforación",
+        "evidence": "Lodos base aceite"
+      }
+    ],
+    "missing_info_flags": [
+      "years_of_experience_not_visible"
+    ],
+    "confidence_level": "snippet_only",
+    "fit_reasoning": "Especialista en fluidos: cubre uno de los requisitos pero no el puesto completo. En Coatzacoalcos, misma región.",
+    "outreach_draft": "Hola Ana Lucía, vi tu perfil como Ingeniera de Fluidos de Perforación y tu trabajo con lodos base aceite. Estoy con una búsqueda de ingeniería de perforación en Tabasco donde ese perfil suma. ¿Te interesa que te cuente?"
+  },
+  "Rodrigo Peña Maldonado": {
+    "role_fit": "none",
+    "role_evidence": "",
+    "match_location": "high",
+    "location_is_current": true,
+    "detected_location": "Villahermosa, Tabasco",
+    "detected_company": "Hidrocarburos del Sureste",
+    "detected_role": "Ingeniero de Yacimientos",
+    "keyword_evidence": [],
+    "missing_info_flags": [
+      "years_of_experience_not_visible"
+    ],
+    "confidence_level": "snippet_only",
+    "fit_reasoning": "Ingeniero de Yacimientos: misma industria y ciudad, otra función.",
+    "outreach_draft": ""
+  },
+  "Laura Téllez": {
+    "role_fit": "none",
+    "role_evidence": "",
+    "match_location": "low",
+    "location_is_current": true,
+    "detected_location": "Mérida, Yucatán",
+    "detected_company": "Estudio Cenote",
+    "detected_role": "Diseñadora Gráfica",
+    "keyword_evidence": [],
+    "missing_info_flags": [],
+    "confidence_level": "snippet_only",
+    "fit_reasoning": "Diseñadora gráfica. Apareció por la mención al sector energético.",
+    "outreach_draft": ""
+  }
+}

@@ -5,3 +5,5 @@ dist/
 # Corridas con datos de personas reales: no se commitean.
 runs/
 .next/
+# Salida de la demo.
+out/

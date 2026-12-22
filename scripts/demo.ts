@@ -1,8 +1,13 @@
-// Corre el pipeline entero y lo imprime. Con USE_MOCKS=1 (default) no usa red ni créditos.
+// Corre el pipeline entero, lo imprime y arma la bandeja en out/bandeja.html.
+// Con USE_MOCKS=1 (default) no usa red ni créditos. `--open` abre la bandeja en el navegador.
+import { spawn } from 'node:child_process';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createProviders, loadConfig } from '../src/config';
 import type { SearchJobInput } from '../src/domain/types';
 import { MockLlmClient } from '../src/llm/mock';
 import { runSourcingPipeline } from '../src/pipeline/run';
+import { renderInboxHtml } from '../src/report/inbox';
 
 try {
   process.loadEnvFile();
@@ -24,6 +29,10 @@ const job: SearchJobInput = {
   ],
 };
 
+const demoEvaluations = JSON.parse(
+  readFileSync(new URL('./demo-evaluations.json', import.meta.url), 'utf8'),
+) as Record<string, unknown>;
+
 const config = loadConfig();
 const providers = createProviders(config);
 
@@ -44,6 +53,12 @@ if (config.useMocks) {
       location_aliases: ['Tabasco', 'Campeche'],
       is_creative: false,
     }),
+    // Evaluaciones escritas a mano para los perfiles inventados, como las devolvería un LLM.
+    candidate_evaluation: (p) => {
+      const evaluation = demoEvaluations[p.candidate.full_name as string];
+      if (!evaluation) throw new Error(`demo: falta la evaluación de ${p.candidate.full_name}`);
+      return evaluation;
+    },
   });
 }
 
@@ -63,4 +78,28 @@ for (const r of out.results) {
       `       ubicación: ${e.detected_location || '—'} (${e.match_location}) · keywords: ${e.keyword_evidence.map((k) => k.keyword).join(', ') || '—'}\n` +
       `       ${e.outreach_draft || '(sin borrador)'}`,
   );
+}
+
+mkdirSync('out', { recursive: true });
+const outFile = resolve('out', 'bandeja.html');
+writeFileSync(
+  outFile,
+  renderInboxHtml({
+    title: job.title,
+    locations: job.locations,
+    results: out.results,
+    searches: out.stats.searchCalls,
+    rawResults: out.stats.rawResults,
+    note: config.useMocks ? 'Datos de ejemplo: personas y empresas inventadas.' : undefined,
+  }),
+  'utf8',
+);
+console.log(`\nBandeja en HTML: ${outFile}`);
+
+if (process.argv.includes('--open')) {
+  const [cmd, args] =
+    process.platform === 'win32'
+      ? ['cmd', ['/c', 'start', '', outFile]]
+      : [process.platform === 'darwin' ? 'open' : 'xdg-open', [outFile]];
+  spawn(cmd as string, args as string[], { detached: true, stdio: 'ignore' }).unref();
 }

@@ -43,7 +43,8 @@ const DEFAULTS: Record<string, Handler> = {
     const text = fold(`${p.candidate.headline} ${p.candidate.snippet}`);
     const titleWords = fold(p.job.title)
       .split(/\W+/)
-      .filter((w: string) => w.length > 4);
+      .filter((w: string) => w.length > 4)
+      .map((w: string) => w.slice(0, -1)); // sin la última letra: "ingeniera" coincide con "ingeniero"
     const headline = fold(String(p.candidate.headline));
     const roleFit = titleWords.every((w: string) => headline.includes(w))
       ? 'exact'

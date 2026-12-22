@@ -67,11 +67,12 @@ describe('runSourcingPipeline (con mocks)', () => {
 
     const scores = out.results.map((r) => r.score);
     expect(scores).toEqual([...scores].sort((a, b) => b - a));
-    // Los dos de Villahermosa con control de pozos + IWCF empatan arriba; desempata el slug.
-    expect(out.results.slice(0, 2).map((r) => r.candidate.linkedinSlug)).toEqual([
-      'héctor-zavala-cruz',
-      'mariana-olvera-ruiz-4a1b22',
+    // Los dos de Villahermosa con control de pozos + IWCF: gana la que tiene el puesto exacto.
+    expect(out.results.slice(0, 2).map((r) => [r.candidate.linkedinSlug, r.evaluation.role_fit])).toEqual([
+      ['mariana-olvera-ruiz-4a1b22', 'exact'],
+      ['héctor-zavala-cruz', 'adjacent'],
     ]);
+    expect(out.results[0]?.tier).toBe('strong');
     const designer = out.results.find((r) => r.candidate.linkedinSlug === 'laura-tellez-dg');
     expect(designer?.score).toBeLessThanOrEqual(25);
     expect(designer?.evaluation.outreach_draft).toBe('');

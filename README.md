@@ -1,63 +1,142 @@
 # Sourcing Copilot
 
-Copiloto de sourcing para recruiters: de una vacante (y hasta 3 perfiles ideales) a una bandeja de candidatos de LinkedIn puntuados, con un borrador de mensaje para cada uno. **No scrapea LinkedIn ni envía mensajes**: busca en Google por la API de Serper.dev y el recruiter contacta a mano.
+[![CI](https://github.com/JuanCasimiro/sourcing-copilot/actions/workflows/ci.yml/badge.svg)](https://github.com/JuanCasimiro/sourcing-copilot/actions/workflows/ci.yml)
 
-Estado: **backend core** (sin API ni interfaz todavía). Los tests corren con mocks. El recorrido se probó una vez con resultados reales de Google cargados a mano (`scripts/manual-run.ts`); los clientes de Serper y del LLM todavía no se llamaron contra los servicios reales.
+From a job description to a ranked inbox of LinkedIn candidates, each with a draft first message. The recruiter reads, edits and sends by hand.
 
-## Correr
+**It does not scrape LinkedIn, log in to it, or send anything.** Candidates come from Google search results (X-Ray queries through the Serper.dev API). The only data used is what Google shows: title, link and snippet.
+
+![The inbox: candidates in three piles, with the quoted evidence behind each requirement](docs/bandeja.png)
+
+*The demo inbox. People and companies are invented. The interface and the prompts are in Spanish because the tool is built for recruiters in Latin America.*
+
+## Try it in one minute
 
 ```
 npm install
-npm test          # tests, sin red
-npm run demo      # el pipeline entero con mocks, impreso en consola
+npm run demo
 ```
 
-Con `USE_MOCKS=1` (o sin `.env`) no se gasta ningún crédito. Para usar Serper y el LLM reales: copiar `.env.example` a `.env`, cargar las claves y poner `USE_MOCKS=0`.
+No keys, no network, no cost. It runs the whole pipeline on invented data and opens the inbox in your browser.
 
-## Estructura
+## The problem
+
+A recruiter filling a niche role spends hours writing boolean searches, opening profiles one by one, and writing the same first message with small changes. An LLM can do most of that, but two things go wrong when you let it:
+
+1. **It makes things up.** Ask a model whether a candidate "has offshore experience" from a two-line snippet and it will often say yes.
+2. **Its output is not repeatable.** Ask it for search queries or a 0–100 score and you get something different every run, with rules silently dropped.
+
+## How this handles it
+
+**The model proposes, the code decides.** The LLM is used for judgement on text. Everything that has rules is done in code and tested.
+
+| Step | The LLM does | The code does |
+|---|---|---|
+| Queries | Returns blocks: job titles, companies, keywords, location aliases | Builds the query matrix: country subdomain and global domain, location block, seed exclusion, cap of 20 |
+| Evaluation | Fills a rubric per candidate, under a strict JSON schema | Checks every quote against the snippet and drops what is not there |
+| Score | Nothing | Computes 0–100 from the rubric with fixed weights |
+| Piles | Nothing | Strong, possible, discard |
+
+### Claims need a quote
+
+For the role and for each requirement, the model must return the exact fragment of the snippet that supports it. The code keeps a claim only if that fragment is literally in the text (ignoring case and accents).
+
+Take this invented result:
+
+> **Ernesto Camacho Lira - Drilling Supervisor - Servicios Petroleros Usumacinta**
+> Ciudad del Carmen, Campeche · Drilling Supervisor · Servicios Petroleros Usumacinta. Operaciones offshore, perforación direccional, IADC WellSharp.
+
+| Model claims | Quote it gives | Result |
+|---|---|---|
+| offshore | "Operaciones offshore" | Kept |
+| control de pozos (well control) | "IADC WellSharp" | Kept: said in other words, but the quote is in the text |
+| IWCF | "IWCF nivel 4" | Dropped: that quote is not in the snippet |
+| HPHT | "Operaciones offshore" | Dropped: not one of the requested keywords |
+
+So a requirement stated in other words or in another language still counts, and one the model imagined does not. The same check applies to the job title: no literal quote, no role match, and no draft message.
+
+The score for that candidate is then plain arithmetic: neighbouring role 25 + requested location 25 + 3 of 5 requirements 15 + snippet-only confidence 5 − one missing data point 2 = **68**.
+
+What the check does not do: it proves the quote exists, not that it really supports the requirement. That judgement is the model's, and the recruiter sees the quote next to each chip to overrule it.
+
+### Other decisions
+
+- **Three role levels.** Exact (40), neighbouring (25), none (0). A drilling supervisor is worth showing for a drilling engineer role, but below the engineers.
+- **A location from a past job is capped.** Snippets often show the city of a job that ended years ago.
+- **No role match, no draft,** and the score is capped so it never ranks above a match.
+- **Partial failures do not stop a run.** A failed query or evaluation is reported and the rest continues.
+- **No runtime dependencies.** Serper and the LLM are called with `fetch`. Any OpenAI-compatible endpoint works.
+- **Mocks by default.** Without `USE_MOCKS=0` nothing is spent.
+
+## Use it on a real vacancy
 
 ```
-db/migrations/0001_init.sql   Esquema Postgres (schema `sourcing`, pgvector habilitado). Sin aplicar.
-scripts/demo.ts               Corrida de punta a punta por consola.
-scripts/manual-run.ts         Resultados y evaluaciones cargados a mano → bandeja en HTML (carpeta `runs/`, fuera de git).
+npm run status    # shows which mode is available, never prints a key
+```
+
+**With API keys.** Set them up as described below, put the vacancy in `runs/<folder>/job.json` and run `npm run search -- runs/<folder>`. Cost per vacancy: up to 20 Serper credits and one LLM call per unique candidate plus two.
+
+**Without a Serper key, with an AI agent.** An agent that has a browser tool (Claude Code, for example) can run a few of the queries in Google itself, act as the LLM, and build the same inbox. [`AGENTS.md`](AGENTS.md) tells the agent how, and what the limits are: a handful of queries, a CAPTCHA can stop it, and it is a way to try the tool, not to work with it daily.
+
+### API keys
+
+Two keys, both go in a file called `.env` on your own machine. They are never committed and nothing in this repository sends them anywhere except to the service they belong to.
+
+| Key | What it pays for | Where to get it |
+|---|---|---|
+| `SERPER_API_KEY` | The Google searches: 1 credit per query, up to 20 per vacancy | [serper.dev](https://serper.dev): sign up, then copy the key from the dashboard. New accounts get free credits; check the current amount there |
+| `LLM_API_KEY` | Reading the vacancy and evaluating each candidate | Any OpenAI-compatible provider. [OpenAI](https://platform.openai.com/api-keys) or [Google AI Studio](https://aistudio.google.com/apikey) (Gemini) both work |
+
+1. Copy `.env.example` to `.env`.
+2. Paste each key after its `=` sign, with no quotes or spaces.
+3. For Gemini, also change `LLM_BASE_URL` and `LLM_MODEL` to the values shown in the comment inside `.env.example`.
+4. Change `USE_MOCKS=1` to `USE_MOCKS=0`. While it is `1`, the tool uses invented data and spends nothing, even with keys set.
+5. Run `npm run status`. It should say `mode=api`.
+
+A key is a password that spends money. Do not paste it in a chat, an email or a screenshot. If one leaks, delete it in the provider's dashboard and create a new one.
+
+## Status
+
+Honest version:
+
+- The core pipeline, the scoring and the inbox are built and covered by an offline test suite.
+- It was run once on real Google results for one vacancy, searched by hand: 18 profiles from 2 queries. The author judged 16 of them relevant. No recruiter has validated the ranking yet.
+- The Serper and LLM clients are written but have **not** been called against the real services yet.
+- The score weights and the pile cut-off are initial values.
+
+Next: a small local web interface and storage in SQLite, so a recruiter can use it without a terminal. `db/migrations/0001_init.sql` is a draft Postgres schema for a later multi-user version; nothing uses it today.
+
+## Layout
+
+```
+AGENTS.md                     Instructions for an AI agent operating the tool.
+scripts/
+  demo.ts                     Whole pipeline on invented data → out/bandeja.html
+  status.ts                   Which mode the current configuration allows.
+  run.ts                      A real vacancy with the configured providers.
+  queries.ts · manual-run.ts  Manual mode: print the queries, build the inbox from saved results.
 src/
-  config.ts                   Variables de entorno y elección mock / real.
-  domain/types.ts             Tipos del dominio (vacante, ADN, plan, candidato, evaluación).
-  linkedin/normalize.ts       URL de perfil → slug único; parseo del título de Google.
-  search/                     SearchProvider + cliente Serper + mock con fixtures.
-  llm/                        LlmClient (API compatible con OpenAI) + mock + validadores.
-  prompts/                    dna · queries · scoring: prompt, JSON Schema estricto y parser.
-  pipeline/
-    queries.ts                Matriz de queries X-Ray (en código, no en el LLM).
-    dedup.ts                  Un candidato por slug.
-    score.ts                  Fórmula del puntaje 0–100 y verificación de la rúbrica.
-    run.ts                    Orquesta los pasos A → D.
-  enrichment/provider.ts      Interfaz EnrichmentProvider (Fase 3). Hoy sin proveedor.
+  domain/types.ts             Vacancy, plan, candidate, evaluation.
+  linkedin/normalize.ts       Profile URL → unique slug.
+  search/                     SearchProvider, Serper client, mock with fixtures.
+  llm/                        OpenAI-compatible client, mock, output validators.
+  prompts/                    Prompt, strict JSON schema and parser for each LLM step.
+  pipeline/                   queries · dedup · score · run
+  report/inbox.ts             The inbox as one self-contained HTML file.
+  enrichment/provider.ts      Interface for a future profile-enrichment provider.
 tests/
 ```
 
-Lo que falta para la Fase 1 se suma sin mover nada de lo anterior: `src/storage/` (persistencia en Postgres), `app/` (Next.js: rutas de API y bandeja).
+## Limits
 
-## Decisiones
+- Snippets rarely show years of experience or seniority. Those are listed as "not visible" on each card.
+- Draft messages are limited by prompt to facts in the snippet. Code only guarantees there is no draft when the role does not match. Read every draft before sending.
+- A seed profile given as a URL only works if Google has it indexed. Otherwise paste the profile text.
 
-- **TypeScript en todo.** El dashboard va en Next.js; un solo lenguaje y los tipos del dominio se comparten con la interfaz.
-- **Sin dependencias de runtime.** Serper y el LLM se llaman con `fetch`. Solo hay dependencias de desarrollo (TypeScript, Vitest, tsx).
-- **El LLM no escribe las queries.** Devuelve bloques (títulos, empresas, términos, alias de ubicación) y el código arma la matriz. Así la doble pasada de dominio, el bloque `OR` de ubicación, la exclusión de seeds y el tope de 20 se cumplen siempre y se pueden testear.
-- **El puntaje se calcula en código** (`pipeline/score.ts`, pesos en `WEIGHTS`). El puesto va en tres niveles (`exact` 40, `adjacent` 25, `none` 0). Además se verifica lo comprobable: el LLM tiene que citar el fragmento que respalda el puesto y cada keyword, y si ese fragmento no está literal en el titular o el snippet, no cuenta. Así una keyword dicha con otras palabras suma ("Diseño Direccional" para "perforación direccional") sin que el modelo pueda inventarla. Una ubicación que sale de un trabajo terminado no pasa de `medium`, y no hay borrador si el puesto no coincide.
-- **La bandeja se parte en tres pilas** (`computeTier`): `discard` si el puesto no coincide; si no, `strong` desde 65 puntos y `possible` por debajo. El número solo ordena dentro de la pila. El corte de 65 es un valor inicial, sin validar con una headhunter.
-- **Fallas parciales no tiran la corrida.** Una query o una evaluación que falla queda en `failures` y el resto sigue.
-- **Costo por búsqueda:** hasta 20 créditos de Serper (1 por query de 10 resultados) + 1 por cada seed pasado como URL, y 1 llamada de LLM por candidato único + 2.
+## Personal data
 
-## Límites conocidos
+Search results are data about real people. Runs are written to `runs/`, which is git-ignored. Everything in this repository (fixtures, demo, screenshot) is invented.
 
-- Con solo el snippet de Google, casi nunca se ven años de experiencia ni seniority: el puntaje máximo sin enriquecimiento es 95 y los faltantes quedan en `missing_info_flags`.
-- Un seed pasado como URL depende de que Google tenga indexado ese perfil. Si no aparece, queda avisado en `failures`: pegar el texto del perfil.
-- El borrador de mensaje se limita por prompt a datos del snippet; en código solo se verifica que no exista cuando el puesto no coincide. Hay que leerlo antes de enviar.
+## License
 
-## Datos personales
-
-Los resultados de búsqueda son datos de personas reales. La carpeta `runs/` está en `.gitignore`: no se commitean. Los fixtures de `src/search/fixtures/` son inventados.
-
-## Licencia
-
-MIT. Ver `LICENSE`.
+MIT. See `LICENSE`.

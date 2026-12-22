@@ -7,7 +7,11 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "demo": "tsx scripts/demo.ts"
+    "demo": "tsx scripts/demo.ts --open",
+    "status": "tsx scripts/status.ts",
+    "search": "tsx scripts/run.ts",
+    "queries": "tsx scripts/queries.ts",
+    "inbox": "tsx scripts/manual-run.ts"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
