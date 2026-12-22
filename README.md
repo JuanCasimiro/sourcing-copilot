@@ -2,9 +2,29 @@
 
 [![CI](https://github.com/JuanCasimiro/sourcing-copilot/actions/workflows/ci.yml/badge.svg)](https://github.com/JuanCasimiro/sourcing-copilot/actions/workflows/ci.yml)
 
-From a job description to a ranked inbox of LinkedIn candidates, each with a draft first message. The recruiter reads, edits and sends by hand.
+**What it is.** A sourcing assistant for recruiters. You give it a job description; it gives you back a ranked list of LinkedIn candidates, with the reason each one is there and a draft first message.
 
-**It does not scrape LinkedIn, log in to it, or send anything.** Candidates come from Google search results (X-Ray queries through the Serper.dev API). The only data used is what Google shows: title, link and snippet.
+**What it does.**
+
+1. Reads the vacancy and writes the Google searches a senior sourcer would write (X-Ray searches over public LinkedIn profiles).
+2. Collects the results and removes duplicates.
+3. Checks each candidate against the vacancy: role, location, and each requirement, quoting the text that supports it.
+4. Sorts them into three piles: **strong**, **possible** and **discard**.
+5. Drafts a first message for each one, using only what is visible about that person.
+
+**How it helps the recruiter.**
+
+- No more writing boolean searches by hand, or running them one by one.
+- You start from a sorted shortlist instead of a page of search results, and you see why each person is on it.
+- Every first message is already drafted. You read it, adjust it and send it yourself.
+- It tells you what it could not see (years of experience, current city) instead of guessing.
+
+**What it is not.**
+
+- **Not a LinkedIn scraper.** It never opens, logs in to, or reads LinkedIn. It only uses what Google shows for each profile: title, link and a two-line snippet.
+- **Not an auto-messenger.** It sends nothing. The recruiter contacts every candidate by hand.
+- **Not a replacement for the recruiter's judgement.** It works from two lines of text per person, so it shortlists and drafts; the recruiter opens the profile and decides.
+- **Not a finished product.** It is a working core you run from a terminal or through an AI agent. See [what is there today](#what-is-there-today).
 
 ![The inbox: candidates in three piles, with the quoted evidence behind each requirement](docs/bandeja.png)
 
