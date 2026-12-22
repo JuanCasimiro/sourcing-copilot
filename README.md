@@ -95,16 +95,49 @@ Two keys, both go in a file called `.env` on your own machine. They are never co
 
 A key is a password that spends money. Do not paste it in a chat, an email or a screenshot. If one leaks, delete it in the provider's dashboard and create a new one.
 
-## Status
+## What is there today
 
-Honest version:
+| Piece | State |
+|---|---|
+| Vacancy → X-Ray query matrix | Built and tested |
+| Lookalike: up to 3 ideal profiles shape the queries | Built and tested with mocks. Not tried on real profiles yet |
+| Deduplication: one candidate per LinkedIn profile | Built and tested |
+| Evaluation with quoted evidence, score and three piles | Built and tested |
+| Draft first message per candidate | Built. Quality depends on the model |
+| Inbox as one HTML file: copy the draft, open the profile, mark contacted or discarded with a reason | Built. The marks are saved in the browser only |
+| Manual mode for an AI agent with a browser | Built. Run once on a real vacancy |
+| Serper and LLM clients | Written. **Not yet called against the real services** |
 
-- The core pipeline, the scoring and the inbox are built and covered by an offline test suite.
-- It was run once on real Google results for one vacancy, searched by hand: 18 profiles from 2 queries. The author judged 16 of them relevant. No recruiter has validated the ranking yet.
-- The Serper and LLM clients are written but have **not** been called against the real services yet.
-- The score weights and the pile cut-off are initial values.
+One real trial so far: one vacancy, 2 queries searched by hand in Google, 18 profiles. The author judged 16 of them relevant. No recruiter has validated the ranking yet, and the score weights and pile cut-off are initial values.
 
-Next: a small local web interface and storage in SQLite, so a recruiter can use it without a terminal. `db/migrations/0001_init.sql` is a draft Postgres schema for a later multi-user version; nothing uses it today.
+## What is not there, and could be added
+
+Roughly in the order it would make sense to build it.
+
+**1. A local web interface.** Today you need a terminal or an AI agent. A small local page with a form for the vacancy and the inbox next to it would let a recruiter use it alone.
+
+**2. A database.** Nothing is remembered between runs: each one writes files to a folder, and the contacted and discarded marks live in the browser. With storage (SQLite is enough for one recruiter) the tool could:
+
+- keep every vacancy and its candidates;
+- recognise a person who already appeared in another search, and whether they were contacted;
+- never show again someone the recruiter discarded for that role;
+- build a talent pool over time.
+
+`db/migrations/0001_init.sql` is a draft Postgres schema for a later multi-user version. Nothing uses it today.
+
+**3. Learning from the recruiter's decisions.** Every "contacted" and every "discarded: too junior / other industry / wrong location" is a label. With those stored, the tool could:
+
+- tune the score weights and the pile cut-off against what recruiters actually choose, instead of the author's guess;
+- show the model a few accepted and rejected profiles from the same vacancy, so the next batch is evaluated with that recruiter's taste;
+- learn which queries bring the candidates that get contacted, and run those first.
+
+This is calibration from feedback, not training a model. It needs the database first.
+
+**4. Profile enrichment.** A Google snippet is two lines: it rarely shows years of experience, seniority, full work history or skills. A B2B data provider (People Data Labs or Coresignal, for example) can return the full profile for a candidate. The plug is already in the code (`EnrichmentProvider` in `src/enrichment/provider.ts`) and the score already distinguishes "snippet only" from "full data", but no provider is connected. It would be on demand, one candidate at a time, only for those the recruiter wants to look at closer, because each lookup costs money. It also means handling more personal data, so it needs a decision on privacy rules for the country it runs in.
+
+**5. Searching the pool by similarity.** Once there is a stored pool, "people like this one" can be answered from it with embeddings before spending on new searches.
+
+**Not planned:** sending messages, logging in to LinkedIn, or automating a browser on LinkedIn. The recruiter always contacts by hand.
 
 ## Layout
 
