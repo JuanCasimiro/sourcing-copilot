@@ -14,13 +14,23 @@ console.log(`USE_MOCKS:      ${config.useMocks ? '1 (datos de ejemplo)' : '0 (se
 console.log(`SERPER_API_KEY: ${state(config.serperApiKey)}`);
 console.log(`LLM_API_KEY:    ${state(config.llmApiKey)}  (modelo: ${config.llmModel})`);
 
-const hasKeys = Boolean(config.serperApiKey && config.llmApiKey);
-const mode = hasKeys && !config.useMocks ? 'api' : hasKeys ? 'api-disabled' : 'manual';
+const mode =
+  config.serperApiKey && config.llmApiKey
+    ? config.useMocks
+      ? 'api-disabled'
+      : 'api'
+    : config.serperApiKey
+      ? 'serper'
+      : 'manual';
 const explain = {
-  api: 'Modo API listo: npm run search -- runs/<carpeta>',
-  'api-disabled': 'Las claves están, pero USE_MOCKS no es 0: poné USE_MOCKS=0 en .env para usar los servicios reales.',
+  api: 'Todo automático: npm run search -- runs/<carpeta>',
+  'api-disabled':
+    'Las dos claves están, pero USE_MOCKS no es 0: poné USE_MOCKS=0 en .env para usar los servicios reales.',
+  serper:
+    'Búsqueda con Serper lista: npm run fetch -- runs/<carpeta>. La evaluación la hace un agente de IA ' +
+    '(no hace falta clave de LLM). Ver AGENTS.md.',
   manual:
-    'Faltan claves: npm run search usaría datos de ejemplo. Para una vacante real queda el modo manual ' +
-    '(npm run queries + búsqueda a mano o con un agente con navegador + npm run inbox). Ver AGENTS.md.',
+    'Sin claves. Se puede usar igual con un agente de IA: él busca en Google con su navegador, o te pasa ' +
+    'los links y pegás los resultados. Ver AGENTS.md. La demo (npm run demo) funciona siempre.',
 };
 console.log(`\nmode=${mode}\n${explain[mode]}`);

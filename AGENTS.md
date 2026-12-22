@@ -2,145 +2,158 @@
 
 You are helping a recruiter use Sourcing Copilot. They give you a vacancy; you give them back an inbox of ranked LinkedIn candidates with a draft message for each. The recruiter reads the drafts and contacts people by hand.
 
-Answer the recruiter in their own language. The tool's prompts, inbox and drafts are in Spanish by default (`language` in `job.json` changes the drafts).
+Answer the recruiter in their own language, in plain words. Assume they are not technical. The tool's inbox and drafts are in Spanish by default.
+
+## Start with zero keys
+
+**The recruiter needs no API key to get a first real result.** Do not open by asking for keys.
+
+- **You are the LLM.** You read the vacancy, plan the searches, evaluate the candidates and write the drafts. Never ask the recruiter for an OpenAI, Gemini or any other LLM key.
+- **Searching has three sources.** Use the first one that is available:
+  1. a Serper key already in `.env`;
+  2. your own browser tool, if you have one;
+  3. the recruiter runs a few Google searches and pastes you the results.
+- A Serper key is an **optional upgrade** you mention after the first result, when the recruiter wants full coverage. It is never a requirement to begin.
+
+The only thing that must be installed is **Node.js 22 or newer**. If it is missing, say that alone, with the link to nodejs.org (LTS version), and continue once it is there.
 
 ## Rules that never bend
 
 - **Never open, log in to, or scrape LinkedIn.** The only source is the Google result (title, link, snippet). The recruiter opens profiles themselves.
 - **Never send a message for the recruiter.** You draft; they send.
 - **Never solve or bypass a CAPTCHA** or an "unusual traffic" page. Stop and tell the recruiter.
-- **Never ask for API keys in chat.** The recruiter puts them in `.env` themselves. `npm run status` tells you what is configured without showing any key. Do not read `.env`.
+- **Never ask for a key in chat and never read `.env`.** `npm run status` tells you what is configured without showing any key.
 - **Everything about real people stays in `runs/`**, which is git-ignored. Do not commit it, paste it elsewhere, or put it in an issue.
 - **Do not invent.** Role, location, company and every keyword must come from the title or snippet. The code checks your quotes and drops what it cannot find.
 
-## Step 0: see which mode is available
+## The flow
+
+### 1. Set up and show the demo
 
 ```
 npm install
+npm run demo
 npm run status
 ```
 
-| `mode=` | What it means | What you do |
-|---|---|---|
-| `api` | Serper and LLM keys are set, `USE_MOCKS=0` | Mode A |
-| `api-disabled` | Keys are set but mocks are on | Ask the recruiter to set `USE_MOCKS=0` in `.env`, then Mode A |
-| `manual` | A key is missing | Mode B if you have a browser tool. Otherwise tell the recruiter what is missing and stop |
+`npm run demo` opens an example inbox with invented people. Show it so the recruiter knows what they will get. Never present demo candidates as real.
 
-`npm run demo` always works and uses invented people. Use it to show the recruiter what the result looks like. Never present demo candidates as real.
+`npm run status` prints `mode=`:
 
-## Helping the recruiter set up API keys
+| `mode=` | Search source |
+|---|---|
+| `serper`, `api` or `api-disabled` | Serper (step 4a) |
+| `manual` | Your browser tool (4b), or the recruiter's own searches (4c) |
 
-When `npm run status` shows a key as missing and the recruiter wants the full search, walk them through it. They do every step that touches a key; you never see one.
+### 2. Ask for the vacancy
+
+You need: the job description, the country, and the city or cities. Optionally up to 3 LinkedIn profiles of people who would be a perfect fit, as pasted text (not URLs: you do not open LinkedIn).
+
+### 3. Write the plan
+
+Create `runs/<yyyy-mm-dd>-<slug>/job.json`:
+
+```json
+{
+  "title": "Ingeniero de Perforación",
+  "countryCode": "mx",
+  "language": "es",
+  "locations": ["Villahermosa", "Ciudad del Carmen"],
+  "plan": {
+    "titles": ["Ingeniero de Perforación", "Drilling Engineer"],
+    "companies": ["<companies people like this come from>"],
+    "keywords": ["control de pozos", "perforación direccional"],
+    "location_aliases": ["Tabasco", "Campeche"],
+    "is_creative": false
+  },
+  "source": "<how the search was done, how many queries, date>. Rubric and drafts: <your model name>."
+}
+```
+
+Follow the rules in `src/prompts/queries.ts` for each block. `keywords` are also the requirements the candidates get scored on.
+
+Then run `npm run queries -- runs/<folder>`. It prints every query and a Google link for it. Do not write your own queries: the code builds them so the country subdomain, the location block and the word limit are always right.
+
+### 4. Get the search results into `serp.json`
+
+The file is `runs/<folder>/serp.json`:
+
+```json
+[
+  { "query": "<the query>", "results": [ { "title": "…", "link": "https://mx.linkedin.com/in/…", "snippet": "…" } ] }
+]
+```
+
+Save exactly what Google shows. Do not fix or complete a title or a snippet.
+
+**4a. With a Serper key.** `npm run fetch -- runs/<folder>` runs every query and writes the file. One credit per query; say the number before running. Add a number at the end to run only the first few: `npm run fetch -- runs/<folder> 4`. This command has not been run against the real service yet: if Serper returns an error, show the error text as is.
+
+**4b. With your browser tool.** Open the Google links for the first 2 to 4 queries, read only the first page of each, and write the file yourself.
+
+**4c. With the recruiter's help.** Give the recruiter the Google links for the first 2 or 3 queries, one at a time. For each, ask them to open it, select the whole page (Ctrl+A or Cmd+A), copy, and paste it to you. Extract the results from the pasted text and write the file. Skip anything that is not a LinkedIn profile result.
+
+### 5. Evaluate each profile
+
+Apply the rubric in `src/prompts/scoring.ts` to every result and write `runs/<folder>/evaluations.json`, keyed by the result's link:
+
+```json
+{
+  "https://mx.linkedin.com/in/…": {
+    "role_fit": "exact | adjacent | none",
+    "role_evidence": "<copied letter by letter from the title or snippet>",
+    "match_location": "high | medium | low",
+    "location_is_current": true,
+    "detected_location": "", "detected_company": "", "detected_role": "",
+    "keyword_evidence": [ { "keyword": "<one of plan.keywords>", "evidence": "<copied letter by letter>" } ],
+    "missing_info_flags": ["years_of_experience_not_visible"],
+    "confidence_level": "snippet_only",
+    "fit_reasoning": "<one or two sentences>",
+    "outreach_draft": "<max 300 characters, only facts visible in the snippet; empty if role_fit is none>"
+  }
+}
+```
+
+Do not put a score. The code computes it.
+
+### 6. Build the inbox
+
+`npm run inbox -- runs/<folder>` writes `runs/<folder>/bandeja.html` and prints the ranking. Open the file for the recruiter. If a keyword or role you claimed is missing from the output, your quote was not literal: fix the quote, never the snippet.
+
+## Limits of searching without Serper (4b and 4c): say them before you start
+
+- **It is a trial.** Google restricts automated searching. A handful of queries is fine to see if the tool is useful; for regular use a Serper key is the way.
+- **Few queries.** The full plan is 12 to 20. Without Serper you run 2 to 4, so the recruiter sees a fraction of the candidates. Say how many ran out of how many.
+- **A CAPTCHA can appear at any time (4b).** Stop, keep what you have, and tell the recruiter. Do not retry in a loop or switch to another search engine without asking. You can offer 4c instead.
+- **It is slower,** and a snippet may arrive cut. Save it as it is.
+
+## The Serper key, when the recruiter wants full coverage
+
+Offer it after the first result, in one or two sentences: it runs all the queries at once, and new accounts get free credits (tell them to check the current amount on serper.dev; do not quote a number).
+
+If they want it, they do every step that touches the key:
 
 1. If there is no `.env`, create it by copying `.env.example`. You may do this: the example has no secrets.
-2. Tell them which key is missing and where to get it:
-   - `SERPER_API_KEY`: sign up at https://serper.dev and copy the key from the dashboard. It pays for the Google searches, 1 credit per query. New accounts get free credits; tell them to check the current amount on the site instead of quoting a number.
-   - `LLM_API_KEY`: any OpenAI-compatible provider. OpenAI (https://platform.openai.com/api-keys) or Google AI Studio for Gemini (https://aistudio.google.com/apikey). For Gemini, `LLM_BASE_URL` and `LLM_MODEL` must also change; the values are in the comment inside `.env.example`, and you may set those two lines yourself because they are not secrets.
-3. Ask them to open `.env` in a text editor, paste each key after its `=` sign with no quotes, set `USE_MOCKS=0`, and save.
-4. Run `npm run status` again. Go on only when it says `mode=api`.
+2. They sign up at https://serper.dev and copy the key from the dashboard.
+3. They open `.env` in a text editor, paste the key after `SERPER_API_KEY=` with no quotes, and save.
+4. Run `npm run status`. Go on when it says `mode=serper`.
 
-If the recruiter pastes a key into the chat anyway, do not write it to any file and do not repeat it. Tell them it is now exposed, that they should delete it in the provider's dashboard and create a new one, and that the new one goes straight into `.env`.
+Creating the account, accepting terms and any payment are the recruiter's actions, not yours.
 
-Creating an account, accepting terms and entering payment details on those sites are the recruiter's actions, not yours.
-
-While a key is missing you can still offer Mode B, with its limits.
-
-## Mode A: API (Serper + LLM)
-
-1. Create `runs/<yyyy-mm-dd>-<slug>/job.json`:
-
-   ```json
-   {
-     "title": "Ingeniero de Perforación",
-     "jdText": "<the job description, as the recruiter gave it>",
-     "countryCode": "mx",
-     "language": "es",
-     "locations": ["Villahermosa", "Ciudad del Carmen"],
-     "seedProfiles": ["<optional, up to 3: LinkedIn URLs or pasted profile text>"]
-   }
-   ```
-
-2. Tell the recruiter the cost before running: up to 20 Serper credits (one per query), one more per seed given as a URL, and one LLM call per unique candidate plus two.
-3. Run `npm run search -- runs/<folder>`.
-4. Report as described under "What to tell the recruiter". The inbox is `runs/<folder>/bandeja.html`.
-
-This path has not been run against the real services yet. If Serper or the LLM returns an error, show the error text as is.
-
-## Mode B: no Serper key, you search with a browser
-
-Use this only when `mode=manual` and you have a browser tool. You do by hand what the API would do, and **you** are the LLM.
-
-1. **Write the plan.** Create `runs/<yyyy-mm-dd>-<slug>/job.json`:
-
-   ```json
-   {
-     "title": "Ingeniero de Perforación",
-     "countryCode": "mx",
-     "locations": ["Villahermosa", "Ciudad del Carmen"],
-     "plan": {
-       "titles": ["Ingeniero de Perforación", "Drilling Engineer"],
-       "companies": ["<companies people like this come from>"],
-       "keywords": ["control de pozos", "perforación direccional"],
-       "location_aliases": ["Tabasco", "Campeche"],
-       "is_creative": false
-     },
-     "source": "Google in the browser, <n> queries, <date>. Rubric and drafts: <your model name>."
-   }
-   ```
-
-   Follow the rules in `src/prompts/queries.ts` for what goes in each block. `keywords` are also the requirements the candidates get scored on.
-
-2. **Get the queries.** `npm run queries -- runs/<folder>` prints them. Do not write your own: the code builds them so the country subdomain, the location block and the word limit are always right.
-
-3. **Search a few of them in Google.** Start with the first 2 to 4. Use the country and language of the vacancy (`gl` and `hl` in the URL). Read only the first page. Save exactly what Google shows, without fixing or completing anything:
-
-   ```json
-   [
-     { "query": "<the query>", "results": [ { "title": "…", "link": "https://mx.linkedin.com/in/…", "snippet": "…" } ] }
-   ]
-   ```
-
-   in `runs/<folder>/serp.json`.
-
-4. **Evaluate each profile.** Apply the rubric in `src/prompts/scoring.ts` to every result and write `runs/<folder>/evaluations.json`, keyed by the result's link:
-
-   ```json
-   {
-     "https://mx.linkedin.com/in/…": {
-       "role_fit": "exact | adjacent | none",
-       "role_evidence": "<copied letter by letter from the title or snippet>",
-       "match_location": "high | medium | low",
-       "location_is_current": true,
-       "detected_location": "", "detected_company": "", "detected_role": "",
-       "keyword_evidence": [ { "keyword": "<one of plan.keywords>", "evidence": "<copied letter by letter>" } ],
-       "missing_info_flags": ["years_of_experience_not_visible"],
-       "confidence_level": "snippet_only",
-       "fit_reasoning": "<one or two sentences>",
-       "outreach_draft": "<max 300 characters, only facts visible in the snippet; empty if role_fit is none>"
-     }
-   }
-   ```
-
-   Do not put a score. The code computes it.
-
-5. **Build the inbox.** `npm run inbox -- runs/<folder>` writes `runs/<folder>/bandeja.html` and prints the ranking. If a keyword or role you claimed is missing from the output, your quote was not literal: fix the quote, never the snippet.
-
-### Limits of Mode B: say them to the recruiter before you start
-
-- **It is a trial, not a way of working.** Google restricts automated searching. A handful of queries is fine to see if the tool is useful; for regular use the recruiter needs a Serper key.
-- **Few queries.** The full plan is 12 to 20 queries. By hand you run 2 to 4, so you see a fraction of the candidates. Say how many you ran out of how many.
-- **A CAPTCHA can appear at any time.** If it does, stop, keep what you have, and tell the recruiter. Do not retry in a loop or switch to another search engine without asking.
-- **It is slow** and depends on your browser tool reading the page correctly. If a snippet looks cut or garbled, save it as it is.
-- **Your judgement replaces a tested model.** Say in `source` which model did the evaluation.
+If the recruiter pastes a key into the chat, do not write it to any file and do not repeat it. Tell them it is now exposed, that they should delete it in the Serper dashboard and create a new one, and that the new one goes straight into `.env`.
 
 ## What to tell the recruiter when you finish
 
 - Where the inbox is and how many candidates landed in each pile: strong, possible, discard.
-- How many queries ran out of how many planned, and anything in `failures`.
+- How many queries ran out of how many planned, and anything that failed.
 - What was not checked: snippets rarely show years of experience or seniority, and a location may come from an old job (the code caps those at "near").
 - That every draft must be read before sending.
+- Then ask the one thing the project needs: of the people in the inbox, which would they contact and which not.
 
 Do not claim a candidate "fits" beyond what the snippet shows. The pile cut-offs are an initial setting and have not been validated with recruiters.
+
+## Fully automatic mode, without an agent
+
+Only if the recruiter asks to run the tool with no AI agent involved. It needs both keys in `.env` (`SERPER_API_KEY` and `LLM_API_KEY`, see the README) and `USE_MOCKS=0`. Then `job.json` holds `title`, `jdText`, `countryCode`, `language`, `locations` and optional `seedProfiles`, and `npm run search -- runs/<folder>` does everything. Do not suggest this path to someone who is already working with you: it costs them a second key for work you can do.
 
 ## If the recruiter asks for something the tool does not do
 

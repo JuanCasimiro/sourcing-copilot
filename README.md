@@ -90,17 +90,21 @@ What the check does not do: it proves the quote exists, not that it really suppo
 
 ## Use it on a real vacancy
 
-```
-npm run status    # shows which mode is available, never prints a key
-```
+**The easy way: with an AI agent, no keys.** If you use an AI agent that can run commands on your computer (Claude Code, for example), tell it:
 
-**With API keys.** Set them up as described below, put the vacancy in `runs/<folder>/job.json` and run `npm run search -- runs/<folder>`. Cost per vacancy: up to 20 Serper credits and one LLM call per unique candidate plus two.
+> Clone https://github.com/JuanCasimiro/sourcing-copilot, read AGENTS.md and follow it. I want to try it with a real vacancy. I have no API keys.
 
-**Without a Serper key, with an AI agent.** An agent that has a browser tool (Claude Code, for example) can run a few of the queries in Google itself, act as the LLM, and build the same inbox. [`AGENTS.md`](AGENTS.md) tells the agent how, and what the limits are: a handful of queries, a CAPTCHA can stop it, and it is a way to try the tool, not to work with it daily.
+The agent does the reading, the evaluating and the drafting itself, so **no LLM key is needed**. For the searches it uses its own browser, or gives you a few Google links and you paste back what you see. You need Node.js installed and nothing else. [`AGENTS.md`](AGENTS.md) has the full instructions and the limits: without a search key you run 2 to 4 searches out of 12 to 20, so you see a fraction of the candidates.
+
+**Full coverage: add a Serper key.** One free sign-up, and the agent runs every search at once (`npm run fetch`).
+
+**Fully automatic, without an agent.** With both keys below, `npm run search -- runs/<folder>` does everything from a `job.json`. Cost per vacancy: up to 20 Serper credits and one LLM call per unique candidate plus two.
+
+`npm run status` shows which of these your setup allows. It never prints a key.
 
 ### API keys
 
-Two keys, both go in a file called `.env` on your own machine. They are never committed and nothing in this repository sends them anywhere except to the service they belong to.
+Working with an AI agent you need at most the first one. Both go in a file called `.env` on your own machine. They are never committed and nothing in this repository sends them anywhere except to the service they belong to.
 
 | Key | What it pays for | Where to get it |
 |---|---|---|
@@ -111,7 +115,7 @@ Two keys, both go in a file called `.env` on your own machine. They are never co
 2. Paste each key after its `=` sign, with no quotes or spaces.
 3. For Gemini, also change `LLM_BASE_URL` and `LLM_MODEL` to the values shown in the comment inside `.env.example`.
 4. Change `USE_MOCKS=1` to `USE_MOCKS=0`. While it is `1`, the tool uses invented data and spends nothing, even with keys set.
-5. Run `npm run status`. It should say `mode=api`.
+5. Run `npm run status`. It should say `mode=api` with both keys, or `mode=serper` with only the Serper key.
 
 A key is a password that spends money. Do not paste it in a chat, an email or a screenshot. If one leaks, delete it in the provider's dashboard and create a new one.
 
@@ -167,7 +171,9 @@ scripts/
   demo.ts                     Whole pipeline on invented data → out/bandeja.html
   status.ts                   Which mode the current configuration allows.
   run.ts                      A real vacancy with the configured providers.
-  queries.ts · manual-run.ts  Manual mode: print the queries, build the inbox from saved results.
+  queries.ts                  Print the queries and their Google links.
+  fetch.ts                    Run the queries with Serper only → serp.json
+  manual-run.ts               Build the inbox from saved results and evaluations.
 src/
   domain/types.ts             Vacancy, plan, candidate, evaluation.
   linkedin/normalize.ts       Profile URL → unique slug.

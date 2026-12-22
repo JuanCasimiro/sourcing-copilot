@@ -11,6 +11,7 @@
     "status": "tsx scripts/status.ts",
     "search": "tsx scripts/run.ts",
     "queries": "tsx scripts/queries.ts",
+    "fetch": "tsx scripts/fetch.ts",
     "inbox": "tsx scripts/manual-run.ts"
   },
   "devDependencies": {
