@@ -39,6 +39,8 @@ npm run demo
 
 No keys, no network, no cost. It runs the whole pipeline on invented data and opens the inbox in your browser.
 
+**Requirement:** [Node.js](https://nodejs.org) 22 or newer. Nothing else: the tool has no runtime dependencies, no database and no server. The inbox is a single HTML file.
+
 ## The problem
 
 A recruiter filling a niche role spends hours writing boolean searches, opening profiles one by one, and writing the same first message with small changes. An LLM can do most of that, but two things go wrong when you let it:
@@ -94,7 +96,7 @@ What the check does not do: it proves the quote exists, not that it really suppo
 
 > Clone https://github.com/JuanCasimiro/sourcing-copilot, read AGENTS.md and follow it. I want to try it with a real vacancy. I have no API keys.
 
-The agent does the reading, the evaluating and the drafting itself, so **no LLM key is needed**. For the searches it uses its own browser, or gives you a few Google links and you paste back what you see. You need Node.js installed and nothing else. [`AGENTS.md`](AGENTS.md) has the full instructions and the limits: without a search key you run 2 to 4 searches out of 12 to 20, so you see a fraction of the candidates.
+The agent does the reading, the evaluating and the drafting itself, so **no LLM key is needed**. For the searches it uses its own browser, or gives you a few Google links and you paste back what you see. The only thing that has to be on your computer is Node.js, and the agent offers to install it for you if it is missing. [`AGENTS.md`](AGENTS.md) has the full instructions and the limits: without a search key you run 2 to 4 searches out of 12 to 20, so you see a fraction of the candidates.
 
 **Full coverage: add a Serper key.** One free sign-up, and the agent runs every search at once (`npm run fetch`).
 
