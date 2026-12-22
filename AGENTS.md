@@ -15,7 +15,12 @@ Answer the recruiter in their own language, in plain words. Assume they are not 
   3. the recruiter runs a few Google searches and pastes you the results.
 - A Serper key is an **optional upgrade** you mention after the first result, when the recruiter wants full coverage. It is never a requirement to begin.
 
-The only thing that must be installed is **Node.js 22 or newer**. If it is missing, say that alone, with the link to nodejs.org (LTS version), and continue once it is there.
+The only thing that must be installed is **Node.js 22 or newer** (check with `node --version`). If it is missing or older, **offer to install it yourself** and do it once the recruiter says yes. Say in one sentence what Node is (the program that runs this tool) and how you will install it. Prefer a way that needs no administrator password:
+
+- macOS or Linux: Homebrew if it is already there (`brew install node`), otherwise nvm from its official repository (https://github.com/nvm-sh/nvm), then `nvm install --lts`.
+- Windows: `winget install OpenJS.NodeJS.LTS`.
+
+Only if you cannot run installers, or the install fails, ask the recruiter to download the LTS version from https://nodejs.org. After installing, open a new shell if `node` is not found yet.
 
 ## Rules that never bend
 
